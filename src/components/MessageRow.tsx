@@ -1,0 +1,190 @@
+import React, { memo } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Message } from '../types/models';
+import { colors, radius, spacing, typography } from '../theme';
+import { Avatar } from './Avatar';
+import { formatTime } from '../utils/date';
+
+interface MessageRowProps {
+  message: Message;
+  isGrouped: boolean;
+  currentUserId: string;
+  onLongPress: (message: Message) => void;
+  onReactionPress: (messageId: string, emoji: string) => void;
+  onThreadPress: (message: Message) => void;
+  onImagePress: (imageUrl: string, senderName: string) => void;
+}
+
+export const MessageRow = memo(function MessageRow({
+  message,
+  isGrouped,
+  currentUserId,
+  onLongPress,
+  onReactionPress,
+  onThreadPress,
+  onImagePress,
+}: MessageRowProps) {
+  return (
+    <Pressable
+      onLongPress={() => onLongPress(message)}
+      android_ripple={{ color: 'rgba(255,255,255,0.05)' }}
+      accessibilityLabel={`Message from ${message.senderName}: ${message.text}`}
+      style={({ pressed }) => [
+        styles.container,
+        isGrouped ? styles.groupedContainer : styles.fullContainer,
+        pressed && styles.pressed,
+      ]}
+    >
+      {isGrouped ? (
+        <View style={styles.groupedGutter} />
+      ) : (
+        <Avatar name={message.senderName} uri={message.senderAvatar} size={36} />
+      )}
+
+      <View style={styles.body}>
+        {!isGrouped ? (
+          <View style={styles.headerRow}>
+            <Text style={styles.senderName}>{message.senderName}</Text>
+            <Text style={styles.timestamp}>{formatTime(message.createdAt)}</Text>
+            {message.status === 'sending' ? (
+              <Ionicons name="time-outline" size={12} color={colors.textMuted} />
+            ) : null}
+            {message.status === 'failed' ? (
+              <Ionicons name="alert-circle" size={14} color={colors.danger} />
+            ) : null}
+          </View>
+        ) : null}
+
+        {message.text ? <Text style={styles.text}>{message.text}</Text> : null}
+
+        {message.imageUrl ? (
+          <Pressable
+            onPress={() => onImagePress(message.imageUrl!, message.senderName)}
+            accessibilityRole="imagebutton"
+            accessibilityLabel="View attached image"
+          >
+            <Image source={{ uri: message.imageUrl }} style={styles.attachment} />
+          </Pressable>
+        ) : null}
+
+        {message.reactions.length > 0 ? (
+          <View style={styles.reactionsRow}>
+            {message.reactions.map((r) => {
+              const active = r.userIds.includes(currentUserId);
+              return (
+                <Pressable
+                  key={r.emoji}
+                  onPress={() => onReactionPress(message.id, r.emoji)}
+                  style={[styles.reactionPill, active && styles.reactionPillActive]}
+                >
+                  <Text style={styles.reactionText}>
+                    {r.emoji} {r.userIds.length}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        {message.threadCount > 0 ? (
+          <Pressable
+            onPress={() => onThreadPress(message)}
+            style={styles.threadLink}
+            accessibilityRole="button"
+            accessibilityLabel={`View ${message.threadCount} replies`}
+          >
+            <Ionicons name="chatbubble-outline" size={13} color={colors.accent} />
+            <Text style={styles.threadText}>
+              {message.threadCount} {message.threadCount === 1 ? 'reply' : 'replies'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+  },
+  fullContainer: {
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  groupedContainer: {
+    paddingTop: 2,
+    paddingBottom: 2,
+  },
+  pressed: {
+    backgroundColor: colors.surface,
+  },
+  groupedGutter: {
+    width: 36,
+  },
+  body: {
+    flex: 1,
+    gap: 4,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  senderName: {
+    ...typography.bodyBold,
+    color: colors.textPrimary,
+  },
+  timestamp: {
+    ...typography.small,
+    color: colors.textMuted,
+  },
+  text: {
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  attachment: {
+    width: 220,
+    height: 150,
+    borderRadius: radius.lg,
+    marginTop: spacing.xs,
+    backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  reactionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  reactionPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  reactionPillActive: {
+    backgroundColor: colors.accentMuted,
+    borderColor: colors.accent,
+  },
+  reactionText: {
+    ...typography.small,
+    color: colors.textPrimary,
+  },
+  threadLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  threadText: {
+    ...typography.captionBold,
+    color: colors.accent,
+  },
+});
