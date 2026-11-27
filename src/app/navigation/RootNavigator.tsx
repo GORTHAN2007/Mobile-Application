@@ -7,7 +7,11 @@ import { colors } from '../../theme';
 import { linking } from './linking';
 import { AuthNavigator } from './AuthNavigator';
 import { MainDrawerNavigator } from './MainDrawerNavigator';
-import { PlaceholderScreen } from '../../screens/PlaceholderScreen';
+import { ChatScreen } from '../../screens/chat/ChatScreen';
+import { ThreadScreen } from '../../screens/chat/ThreadScreen';
+import { ChannelDetailsScreen } from '../../screens/chat/ChannelDetailsScreen';
+import { CreateChannelScreen } from '../../screens/chat/CreateChannelScreen';
+import { ImageViewerScreen } from '../../screens/chat/ImageViewerScreen';
 import { useAuthStore } from '../../store/authStore';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -23,22 +27,6 @@ const navTheme = {
     primary: colors.accent,
   },
 };
-
-function ChatPlaceholder() {
-  return <PlaceholderScreen title="Chat" />;
-}
-function ThreadPlaceholder() {
-  return <PlaceholderScreen title="Thread" />;
-}
-function ChannelDetailsPlaceholder() {
-  return <PlaceholderScreen title="Channel Details" />;
-}
-function CreateChannelPlaceholder() {
-  return <PlaceholderScreen title="Create Channel" />;
-}
-function ImageViewerPlaceholder() {
-  return <PlaceholderScreen title="Image Viewer" />;
-}
 
 export function RootNavigator() {
   const { user, isHydrated, hydrate } = useAuthStore();
@@ -70,13 +58,13 @@ export function RootNavigator() {
         ) : (
           <>
             <Stack.Screen name="Main" component={MainDrawerNavigator} />
-            <Stack.Screen name="Chat" component={ChatPlaceholder} />
-            <Stack.Screen name="Thread" component={ThreadPlaceholder} />
-            <Stack.Screen name="ChannelDetails" component={ChannelDetailsPlaceholder} />
-            <Stack.Screen name="CreateChannel" component={CreateChannelPlaceholder} />
+            <Stack.Screen name="Chat" component={ChatScreen} />
+            <Stack.Screen name="Thread" component={ThreadScreen} />
+            <Stack.Screen name="ChannelDetails" component={ChannelDetailsScreen} />
+            <Stack.Screen name="CreateChannel" component={CreateChannelScreen} />
             <Stack.Screen
               name="ImageViewer"
-              component={ImageViewerPlaceholder}
+              component={ImageViewerScreen}
               options={{ presentation: 'modal' }}
             />
           </>

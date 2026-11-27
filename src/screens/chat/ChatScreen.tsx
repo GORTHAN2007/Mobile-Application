@@ -1,0 +1,250 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../types/navigation';
+import { colors, spacing, typography } from '../../theme';
+import { Header } from '../../components/Header';
+import { MessageRow } from '../../components/MessageRow';
+import { InputBar } from '../../components/InputBar';
+import { EmptyState } from '../../components/EmptyState';
+import { MessageSkeletonList } from '../../components/Skeleton';
+import { useChatStore } from '../../store/chatStore';
+import { useAuthStore } from '../../store/authStore';
+import { chatService } from '../../services/chatService';
+import { formatDateSeparator, isSameDay } from '../../utils/date';
+import { Message } from '../../types/models';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Chat'>;
+
+export function ChatScreen({ route, navigation }: Props) {
+  const { conversationId, conversationType, title } = route.params;
+  const user = useAuthStore((s) => s.user);
+  const {
+    messagesByConversation,
+    typingByConversation,
+    isLoadingMessages,
+    fetchMessages,
+    loadMoreMessages,
+    sendMessage,
+    deleteMessage,
+    toggleReaction,
+    setTyping,
+  } = useChatStore();
+  const [hasMore, setHasMore] = useState(true);
+
+  const messages = messagesByConversation[conversationId] ?? [];
+  const typingUser = typingByConversation[conversationId];
+
+  useEffect(() => {
+    void fetchMessages(conversationId);
+    const unsub = chatService.subscribeToConversation(
+      conversationId,
+      () => {},
+      (name) => setTyping(conversationId, name),
+    );
+    return unsub;
+  }, [conversationId, fetchMessages, setTyping]);
+
+  const handleSend = useCallback(
+    (text: string) => {
+      if (!user) return;
+      void sendMessage(
+        {
+          conversationId,
+          conversationType,
+          senderId: user.id,
+          senderName: user.displayName,
+          senderAvatar: user.avatarUrl,
+          text,
+        },
+        true,
+      );
+    },
+    [conversationId, conversationType, sendMessage, user],
+  );
+
+  const handleLongPress = useCallback(
+    (msg: Message) => {
+      const actions: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [
+        {
+          text: 'React 👍',
+          onPress: () => user && void toggleReaction(conversationId, msg.id, '👍', user.id),
+        },
+        {
+          text: 'React 🔥',
+          onPress: () => user && void toggleReaction(conversationId, msg.id, '🔥', user.id),
+        },
+        {
+          text: 'Reply in Thread',
+          onPress: () =>
+            navigation.navigate('Thread', {
+              parentMessageId: msg.id,
+              conversationId,
+              conversationType,
+              title,
+            }),
+        },
+      ];
+      if (user && msg.senderId === user.id) {
+        actions.push({
+          text: 'Delete Message',
+          style: 'destructive',
+          onPress: () => void deleteMessage(conversationId, msg.id),
+        });
+      }
+      actions.push({ text: 'Cancel', style: 'cancel' });
+      Alert.alert('Message Actions', undefined, actions);
+    },
+    [conversationId, conversationType, deleteMessage, navigation, title, toggleReaction, user],
+  );
+
+  const handleLoadMore = async () => {
+    if (!hasMore || isLoadingMessages) return;
+    const loaded = await loadMoreMessages(conversationId);
+    if (!loaded) setHasMore(false);
+  };
+
+  return (
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <Header
+        title={title}
+        onLeftPress={() => navigation.goBack()}
+        rightIcon={conversationType === 'channel' ? 'information-circle-outline' : undefined}
+        rightAccessibilityLabel="Channel details"
+        onRightPress={
+          conversationType === 'channel'
+            ? () => navigation.navigate('ChannelDetails', { channelId: conversationId })
+            : undefined
+        }
+      />
+
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
+        {isLoadingMessages && messages.length === 0 ? (
+          <MessageSkeletonList />
+        ) : (
+          <FlatList
+            data={messages}
+            inverted
+            keyExtractor={(item) => item.id}
+            onEndReached={() => void handleLoadMore()}
+            onEndReachedThreshold={0.3}
+            renderItem={({ item, index }) => {
+              const older = messages[index + 1];
+              const isGrouped =
+                Boolean(older) &&
+                older.senderId === item.senderId &&
+                item.createdAt - older.createdAt < 5 * 60_000 &&
+                isSameDay(older.createdAt, item.createdAt);
+              const showDate = !older || !isSameDay(older.createdAt, item.createdAt);
+
+              return (
+                <View>
+                  {showDate ? (
+                    <View style={styles.dateSeparator}>
+                      <View style={styles.dateLine} />
+                      <Text style={styles.dateText}>
+                        {formatDateSeparator(item.createdAt)}
+                      </Text>
+                      <View style={styles.dateLine} />
+                    </View>
+                  ) : null}
+                  <MessageRow
+                    message={item}
+                    isGrouped={isGrouped}
+                    currentUserId={user?.id ?? ''}
+                    onLongPress={handleLongPress}
+                    onReactionPress={(msgId, emoji) =>
+                      user && void toggleReaction(conversationId, msgId, emoji, user.id)
+                    }
+                    onThreadPress={(msg) =>
+                      navigation.navigate('Thread', {
+                        parentMessageId: msg.id,
+                        conversationId,
+                        conversationType,
+                        title,
+                      })
+                    }
+                    onImagePress={(imageUrl, senderName) =>
+                      navigation.navigate('ImageViewer', { imageUrl, senderName })
+                    }
+                  />
+                </View>
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                icon="chatbubble-ellipses-outline"
+                title={`Start of ${title}`}
+                subtitle="Send a message to kick off the conversation."
+              />
+            }
+            contentContainerStyle={messages.length === 0 ? styles.emptyList : styles.listContent}
+          />
+        )}
+
+        {typingUser ? (
+          <View style={styles.typingBar}>
+            <Text style={styles.typingText}>{typingUser} is typing...</Text>
+          </View>
+        ) : null}
+
+        <InputBar placeholder={`Message ${title}`} onSend={handleSend} />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  flex: {
+    flex: 1,
+  },
+  listContent: {
+    paddingVertical: spacing.md,
+  },
+  emptyList: {
+    flex: 1,
+  },
+  dateSeparator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
+  dateLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  dateText: {
+    ...typography.small,
+    color: colors.textMuted,
+  },
+  typingBar: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 4,
+    backgroundColor: colors.background,
+  },
+  typingText: {
+    ...typography.small,
+    color: colors.textSecondary,
+    fontStyle: 'italic',
+  },
+});
