@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
@@ -7,6 +8,7 @@ import { linking } from './linking';
 import { AuthNavigator } from './AuthNavigator';
 import { MainDrawerNavigator } from './MainDrawerNavigator';
 import { PlaceholderScreen } from '../../screens/PlaceholderScreen';
+import { useAuthStore } from '../../store/authStore';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -39,7 +41,21 @@ function ImageViewerPlaceholder() {
 }
 
 export function RootNavigator() {
-  const isAuthenticated = false;
+  const { user, isHydrated, hydrate } = useAuthStore();
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  if (!isHydrated) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
+
+  const isAuthenticated = Boolean(user);
 
   return (
     <NavigationContainer theme={navTheme} linking={linking}>

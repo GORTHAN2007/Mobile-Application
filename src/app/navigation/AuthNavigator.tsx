@@ -2,19 +2,11 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../types/navigation';
 import { colors } from '../../theme';
-import { PlaceholderScreen } from '../../screens/PlaceholderScreen';
+import { WelcomeScreen } from '../../screens/auth/WelcomeScreen';
+import { LoginScreen } from '../../screens/auth/LoginScreen';
+import { SignUpScreen } from '../../screens/auth/SignUpScreen';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
-
-function WelcomePlaceholder() {
-  return <PlaceholderScreen title="Welcome" subtitle="Auth flow coming in Phase 2" />;
-}
-function LoginPlaceholder() {
-  return <PlaceholderScreen title="Login" />;
-}
-function SignUpPlaceholder() {
-  return <PlaceholderScreen title="Sign Up" />;
-}
 
 export function AuthNavigator() {
   return (
@@ -24,9 +16,9 @@ export function AuthNavigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen name="Welcome" component={WelcomePlaceholder} />
-      <Stack.Screen name="Login" component={LoginPlaceholder} />
-      <Stack.Screen name="SignUp" component={SignUpPlaceholder} />
+      <Stack.Screen name="Welcome" component={WelcomeScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="SignUp" component={SignUpScreen} />
     </Stack.Navigator>
   );
 }
