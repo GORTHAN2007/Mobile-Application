@@ -1,20 +1,69 @@
 import React from 'react';
 import { createDrawerNavigator, DrawerContentComponentProps } from '@react-navigation/drawer';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MainDrawerParamList } from '../../types/navigation';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { MainDrawerParamList, RootStackParamList } from '../../types/navigation';
 import { colors, spacing, typography } from '../../theme';
 import { MainTabNavigator } from './MainTabNavigator';
+import { useChatStore } from '../../store/chatStore';
+import { Avatar } from '../../components/Avatar';
 
 const Drawer = createDrawerNavigator<MainDrawerParamList>();
 
-function CustomDrawerContent(_props: DrawerContentComponentProps) {
+function CustomDrawerContent({ navigation }: DrawerContentComponentProps) {
+  const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { channels, dms } = useChatStore();
+
   return (
     <SafeAreaView style={styles.drawer}>
       <View style={styles.header}>
         <Text style={styles.workspaceName}>Acme Workspace</Text>
       </View>
-      <Text style={styles.hint}>Channels & DMs will appear here</Text>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={styles.sectionTitle}>CHANNELS</Text>
+        {channels.map((ch) => (
+          <Pressable
+            key={ch.id}
+            style={styles.item}
+            onPress={() => {
+              navigation.closeDrawer();
+              rootNav.navigate('Chat', {
+                conversationId: ch.id,
+                conversationType: 'channel',
+                title: `#${ch.name}`,
+              });
+            }}
+          >
+            <Text style={styles.itemText}># {ch.name}</Text>
+          </Pressable>
+        ))}
+
+        <Text style={[styles.sectionTitle, styles.sectionGap]}>DIRECT MESSAGES</Text>
+        {dms.map((dm) => (
+          <Pressable
+            key={dm.id}
+            style={styles.item}
+            onPress={() => {
+              navigation.closeDrawer();
+              rootNav.navigate('Chat', {
+                conversationId: dm.id,
+                conversationType: 'dm',
+                title: dm.otherUser.displayName,
+              });
+            }}
+          >
+            <Avatar
+              name={dm.otherUser.displayName}
+              size={22}
+              isOnline={dm.otherUser.isOnline}
+              showPresence
+            />
+            <Text style={styles.itemText}>{dm.otherUser.displayName}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -42,20 +91,37 @@ const styles = StyleSheet.create({
   drawer: {
     flex: 1,
     backgroundColor: colors.surface,
-    padding: spacing.lg,
   },
   header: {
-    paddingBottom: spacing.md,
+    padding: spacing.lg,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    marginBottom: spacing.md,
   },
   workspaceName: {
     ...typography.h2,
     color: colors.textPrimary,
   },
-  hint: {
-    ...typography.caption,
+  scroll: {
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  sectionTitle: {
+    ...typography.small,
+    color: colors.textMuted,
+    letterSpacing: 0.8,
+    marginBottom: spacing.xs,
+  },
+  sectionGap: {
+    marginTop: spacing.lg,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  itemText: {
+    ...typography.body,
     color: colors.textSecondary,
   },
 });

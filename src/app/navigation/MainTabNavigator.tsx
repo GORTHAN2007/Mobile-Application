@@ -5,22 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { MainTabParamList } from '../../types/navigation';
 import { colors, layout } from '../../theme';
-import { PlaceholderScreen } from '../../screens/PlaceholderScreen';
+import { HomeScreen } from '../../screens/tabs/HomeScreen';
+import { DMsScreen } from '../../screens/tabs/DMsScreen';
+import { SearchScreen } from '../../screens/tabs/SearchScreen';
+import { YouScreen } from '../../screens/tabs/YouScreen';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-
-function HomePlaceholder() {
-  return <PlaceholderScreen title="Home" subtitle="Channels list" />;
-}
-function DMsPlaceholder() {
-  return <PlaceholderScreen title="Direct Messages" />;
-}
-function SearchPlaceholder() {
-  return <PlaceholderScreen title="Search" />;
-}
-function YouPlaceholder() {
-  return <PlaceholderScreen title="You" subtitle="Profile & Settings" />;
-}
 
 export function MainTabNavigator() {
   return (
@@ -51,10 +41,10 @@ export function MainTabNavigator() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomePlaceholder} />
-      <Tab.Screen name="DMs" component={DMsPlaceholder} />
-      <Tab.Screen name="Search" component={SearchPlaceholder} />
-      <Tab.Screen name="You" component={YouPlaceholder} />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="DMs" component={DMsScreen} />
+      <Tab.Screen name="Search" component={SearchScreen} />
+      <Tab.Screen name="You" component={YouScreen} />
     </Tab.Navigator>
   );
 }
