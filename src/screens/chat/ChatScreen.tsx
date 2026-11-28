@@ -4,12 +4,16 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Haptics from 'expo-haptics';
+import * as Clipboard from 'expo-clipboard';
+import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '../../types/navigation';
 import { colors, spacing, typography } from '../../theme';
 import { Header } from '../../components/Header';
@@ -17,8 +21,10 @@ import { MessageRow } from '../../components/MessageRow';
 import { InputBar } from '../../components/InputBar';
 import { EmptyState } from '../../components/EmptyState';
 import { MessageSkeletonList } from '../../components/Skeleton';
+import { OfflineBanner } from '../../components/OfflineBanner';
 import { useChatStore } from '../../store/chatStore';
 import { useAuthStore } from '../../store/authStore';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { chatService } from '../../services/chatService';
 import { formatDateSeparator, isSameDay } from '../../utils/date';
 import { Message } from '../../types/models';
@@ -40,6 +46,7 @@ export function ChatScreen({ route, navigation }: Props) {
     setTyping,
   } = useChatStore();
   const [hasMore, setHasMore] = useState(true);
+  const isOnline = useNetworkStatus();
 
   const messages = messagesByConversation[conversationId] ?? [];
   const typingUser = typingByConversation[conversationId];
@@ -57,6 +64,7 @@ export function ChatScreen({ route, navigation }: Props) {
   const handleSend = useCallback(
     (text: string) => {
       if (!user) return;
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       void sendMessage(
         {
           conversationId,
@@ -66,15 +74,52 @@ export function ChatScreen({ route, navigation }: Props) {
           senderAvatar: user.avatarUrl,
           text,
         },
-        true,
+        isOnline,
       );
     },
-    [conversationId, conversationType, sendMessage, user],
+    [conversationId, conversationType, isOnline, sendMessage, user],
   );
+
+  const handleAttachImage = useCallback(async () => {
+    if (!user) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permission needed', 'Allow photo library access to send images.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void sendMessage(
+        {
+          conversationId,
+          conversationType,
+          senderId: user.id,
+          senderName: user.displayName,
+          senderAvatar: user.avatarUrl,
+          text: '',
+          imageUrl: result.assets[0].uri,
+        },
+        isOnline,
+      );
+    }
+  }, [conversationId, conversationType, isOnline, sendMessage, user]);
 
   const handleLongPress = useCallback(
     (msg: Message) => {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const actions: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [
+        {
+          text: 'Copy Text',
+          onPress: () => void Clipboard.setStringAsync(msg.text),
+        },
+        {
+          text: 'Share',
+          onPress: () => void Share.share({ message: msg.text }),
+        },
         {
           text: 'React 👍',
           onPress: () => user && void toggleReaction(conversationId, msg.id, '👍', user.id),
@@ -126,6 +171,8 @@ export function ChatScreen({ route, navigation }: Props) {
             : undefined
         }
       />
+
+      <OfflineBanner visible={!isOnline} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -201,7 +248,11 @@ export function ChatScreen({ route, navigation }: Props) {
           </View>
         ) : null}
 
-        <InputBar placeholder={`Message ${title}`} onSend={handleSend} />
+        <InputBar
+          placeholder={`Message ${title}`}
+          onSend={handleSend}
+          onAttachPress={() => void handleAttachImage()}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

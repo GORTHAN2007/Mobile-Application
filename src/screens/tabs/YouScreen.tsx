@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { colors, radius, spacing, typography } from '../../theme';
 import { Header } from '../../components/Header';
 import { Avatar } from '../../components/Avatar';
 import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
+import { registerForPushNotificationsAsync } from '../../services/notifications';
 
 export function YouScreen() {
   const { user, updateProfile, signOut } = useAuthStore();
@@ -21,11 +24,50 @@ export function YouScreen() {
     setTimeout(() => setSaved(false), 1800);
   };
 
+  const handlePickAvatar = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permission needed', 'Allow photo library access to update your avatar.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      await updateProfile({ avatarUrl: result.assets[0].uri });
+    }
+  };
+
+  const handleToggleNotifications = async (val: boolean) => {
+    if (val) {
+      await registerForPushNotificationsAsync();
+    }
+    setNotificationsEnabled(val);
+  };
+
+  const handleToggleBiometric = async (val: boolean) => {
+    if (val) {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      if (!hasHardware) {
+        Alert.alert('Unavailable', 'Biometric authentication is not available on this device.');
+        return;
+      }
+      const res = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Enable Biometric App Lock',
+      });
+      if (!res.success) return;
+    }
+    setBiometricLock(val);
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <Header title="You" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.profileCard}>
+        <Pressable style={styles.profileCard} onPress={() => void handlePickAvatar()}>
           <Avatar
             name={user?.displayName ?? 'User'}
             uri={user?.avatarUrl}
@@ -36,8 +78,9 @@ export function YouScreen() {
           <View style={styles.profileInfo}>
             <Text style={styles.name}>{user?.displayName}</Text>
             <Text style={styles.email}>{user?.email}</Text>
+            <Text style={styles.email}>Tap to change avatar</Text>
           </View>
-        </View>
+        </Pressable>
 
         <View style={styles.section}>
           <TextField
@@ -58,7 +101,7 @@ export function YouScreen() {
             <Text style={styles.toggleLabel}>Push Notifications</Text>
             <Switch
               value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
+              onValueChange={(v) => void handleToggleNotifications(v)}
               trackColor={{ false: colors.elevated, true: colors.accent }}
               thumbColor="#FFFFFF"
             />
@@ -67,7 +110,7 @@ export function YouScreen() {
             <Text style={styles.toggleLabel}>Biometric App Lock</Text>
             <Switch
               value={biometricLock}
-              onValueChange={setBiometricLock}
+              onValueChange={(v) => void handleToggleBiometric(v)}
               trackColor={{ false: colors.elevated, true: colors.accent }}
               thumbColor="#FFFFFF"
             />
