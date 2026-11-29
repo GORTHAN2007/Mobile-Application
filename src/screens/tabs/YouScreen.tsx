@@ -123,7 +123,16 @@ export function YouScreen() {
         <Button
           title="Send Test Notification"
           variant="secondary"
-          onPress={() => void sendTestLocalNotification('ch-general', '#general')}
+          onPress={() => {
+            void sendTestLocalNotification('ch-general', '#general').then((ok) => {
+              if (!ok) {
+                Alert.alert(
+                  'Permission Needed',
+                  'Please allow notifications in your device settings to test.',
+                );
+              }
+            });
+          }}
         />
 
         <Button

@@ -68,7 +68,25 @@ export function subscribeToNotificationTaps(
 export async function sendTestLocalNotification(
   conversationId = 'ch-general',
   title = '#general',
-): Promise<void> {
+): Promise<boolean> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('messages', {
+      name: 'Messages',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+    });
+  }
+
+  const { status: existing } = await Notifications.getPermissionsAsync();
+  let finalStatus = existing;
+  if (existing !== 'granted') {
+    const { status } = await Notifications.requestPermissionsAsync();
+    finalStatus = status;
+  }
+  if (finalStatus !== 'granted') {
+    return false;
+  }
+
   await Notifications.scheduleNotificationAsync({
     content: {
       title: `New message in ${title}`,
@@ -78,10 +96,12 @@ export async function sendTestLocalNotification(
         conversationType: 'channel',
         title,
       },
+      ...(Platform.OS === 'android' ? { channelId: 'messages' } : {}),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
       seconds: 2,
     },
   });
+  return true;
 }

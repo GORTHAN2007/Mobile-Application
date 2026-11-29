@@ -183,6 +183,12 @@ export function ChatScreen({ route, navigation }: Props) {
       >
         {isLoadingMessages && messages.length === 0 ? (
           <MessageSkeletonList />
+        ) : messages.length === 0 ? (
+          <EmptyState
+            icon="chatbubble-ellipses-outline"
+            title={`Start of ${title}`}
+            subtitle="Send a message to kick off the conversation."
+          />
         ) : (
           <FlatList
             data={messages}
@@ -234,14 +240,7 @@ export function ChatScreen({ route, navigation }: Props) {
                 </View>
               );
             }}
-            ListEmptyComponent={
-              <EmptyState
-                icon="chatbubble-ellipses-outline"
-                title={`Start of ${title}`}
-                subtitle="Send a message to kick off the conversation."
-              />
-            }
-            contentContainerStyle={messages.length === 0 ? styles.emptyList : styles.listContent}
+            contentContainerStyle={styles.listContent}
           />
         )}
 
