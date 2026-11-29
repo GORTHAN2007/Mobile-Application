@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainDrawerParamList, RootStackParamList } from '../../types/navigation';
-import { colors, spacing, typography } from '../../theme';
+import { colors, spacing, typography, useColors } from '../../theme';
 import { MainTabNavigator } from './MainTabNavigator';
 import { useChatStore } from '../../store/chatStore';
 import { Avatar } from '../../components/Avatar';
@@ -15,14 +15,17 @@ const Drawer = createDrawerNavigator<MainDrawerParamList>();
 function CustomDrawerContent({ navigation }: DrawerContentComponentProps) {
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { channels, dms } = useChatStore();
+  const themeColors = useColors();
 
   return (
-    <SafeAreaView style={styles.drawer}>
-      <View style={styles.header}>
-        <Text style={styles.workspaceName}>Acme Workspace</Text>
+    <SafeAreaView style={[styles.drawer, { backgroundColor: themeColors.surface }]}>
+      <View style={[styles.header, { borderBottomColor: themeColors.border }]}>
+        <Text style={[styles.workspaceName, { color: themeColors.textPrimary }]}>
+          Acme Workspace
+        </Text>
       </View>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.sectionTitle}>CHANNELS</Text>
+        <Text style={[styles.sectionTitle, { color: themeColors.textMuted }]}>CHANNELS</Text>
         {channels.map((ch) => (
           <Pressable
             key={ch.id}
@@ -36,11 +39,15 @@ function CustomDrawerContent({ navigation }: DrawerContentComponentProps) {
               });
             }}
           >
-            <Text style={styles.itemText}># {ch.name}</Text>
+            <Text style={[styles.itemText, { color: themeColors.textSecondary }]}>
+              # {ch.name}
+            </Text>
           </Pressable>
         ))}
 
-        <Text style={[styles.sectionTitle, styles.sectionGap]}>DIRECT MESSAGES</Text>
+        <Text style={[styles.sectionTitle, styles.sectionGap, { color: themeColors.textMuted }]}>
+          DIRECT MESSAGES
+        </Text>
         {dms.map((dm) => (
           <Pressable
             key={dm.id}
@@ -60,7 +67,9 @@ function CustomDrawerContent({ navigation }: DrawerContentComponentProps) {
               isOnline={dm.otherUser.isOnline}
               showPresence
             />
-            <Text style={styles.itemText}>{dm.otherUser.displayName}</Text>
+            <Text style={[styles.itemText, { color: themeColors.textSecondary }]}>
+              {dm.otherUser.displayName}
+            </Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -69,16 +78,18 @@ function CustomDrawerContent({ navigation }: DrawerContentComponentProps) {
 }
 
 export function MainDrawerNavigator() {
+  const themeColors = useColors();
+
   return (
     <Drawer.Navigator
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
         drawerStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: themeColors.surface,
           width: 280,
           borderRightWidth: 1,
-          borderRightColor: colors.border,
+          borderRightColor: themeColors.border,
         },
       }}
     >
