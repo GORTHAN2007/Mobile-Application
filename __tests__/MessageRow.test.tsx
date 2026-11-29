@@ -4,6 +4,9 @@ import { MessageRow } from '../src/components/MessageRow';
 import { Message } from '../src/types/models';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const sampleMessage: Message = {
   id: 'm-1',
