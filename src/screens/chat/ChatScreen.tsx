@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '../../types/navigation';
-import { colors, spacing, typography } from '../../theme';
+import { colors, spacing, typography, useColors } from '../../theme';
 import { Header } from '../../components/Header';
 import { MessageRow } from '../../components/MessageRow';
 import { InputBar } from '../../components/InputBar';
@@ -53,6 +53,7 @@ export function ChatScreen({ route, navigation }: Props) {
   const [pendingImageUri, setPendingImageUri] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const isOnline = useNetworkStatus();
+  const themeColors = useColors();
 
   const messages = messagesByConversation[conversationId] ?? [];
   const typingUser = typingByConversation[conversationId];
@@ -163,7 +164,7 @@ export function ChatScreen({ route, navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]} edges={['bottom']}>
       <Header
         title={title}
         onLeftPress={() => navigation.goBack()}

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, layout, radius, spacing, typography } from '../theme';
+import { colors, layout, radius, spacing, typography, useColors } from '../theme';
 
 interface InputBarProps {
   placeholder?: string;
@@ -31,6 +31,7 @@ export function InputBar({
   onDraftChange,
 }: InputBarProps) {
   const [text, setText] = useState(initialDraft);
+  const themeColors = useColors();
 
   useEffect(() => {
     setText(initialDraft);
@@ -52,7 +53,12 @@ export function InputBar({
   };
 
   return (
-    <View style={styles.wrapper}>
+    <View
+      style={[
+        styles.wrapper,
+        { backgroundColor: themeColors.surface, borderTopColor: themeColors.border },
+      ]}
+    >
       {pendingImageUri ? (
         <View style={styles.previewBar}>
           <Image source={{ uri: pendingImageUri }} style={styles.previewThumb} />
@@ -87,17 +93,27 @@ export function InputBar({
           value={text}
           onChangeText={handleChange}
           placeholder={placeholder}
-          placeholderTextColor={colors.textMuted}
+          placeholderTextColor={themeColors.textMuted}
           multiline
           maxLength={2000}
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              backgroundColor: themeColors.elevated,
+              borderColor: themeColors.border,
+              color: themeColors.textPrimary,
+            },
+          ]}
           accessibilityLabel="Message input"
         />
 
         <Pressable
           onPress={handleSend}
           disabled={!canSend}
-          style={[styles.sendBtn, canSend && styles.sendBtnActive]}
+          style={[
+            styles.sendBtn,
+            { backgroundColor: canSend ? themeColors.accent : themeColors.elevated },
+          ]}
           accessibilityRole="button"
           accessibilityLabel="Send message"
           accessibilityState={{ disabled: !canSend }}

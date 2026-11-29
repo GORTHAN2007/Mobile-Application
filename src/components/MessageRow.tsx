@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Message } from '../types/models';
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, radius, spacing, typography, useColors } from '../theme';
 import { Avatar } from './Avatar';
 import { formatTime } from '../utils/date';
 
@@ -27,15 +27,17 @@ export const MessageRow = memo(function MessageRow({
   onImagePress,
   onRetryPress,
 }: MessageRowProps) {
+  const themeColors = useColors();
+
   return (
     <Pressable
       onLongPress={() => onLongPress(message)}
-      android_ripple={{ color: 'rgba(255,255,255,0.05)' }}
+      android_ripple={{ color: 'rgba(124,58,237,0.06)' }}
       accessibilityLabel={`Message from ${message.senderName}: ${message.text}`}
       style={({ pressed }) => [
         styles.container,
         isGrouped ? styles.groupedContainer : styles.fullContainer,
-        pressed && styles.pressed,
+        pressed && { backgroundColor: themeColors.surface },
       ]}
     >
       {isGrouped ? (
@@ -47,20 +49,30 @@ export const MessageRow = memo(function MessageRow({
       <View style={styles.body}>
         {!isGrouped ? (
           <View style={styles.headerRow}>
-            <Text style={styles.senderName}>{message.senderName}</Text>
-            <Text style={styles.timestamp}>{formatTime(message.createdAt)}</Text>
+            <Text style={[styles.senderName, { color: themeColors.textPrimary }]}>
+              {message.senderName}
+            </Text>
+            <Text style={[styles.timestamp, { color: themeColors.textMuted }]}>
+              {formatTime(message.createdAt)}
+            </Text>
             {message.status === 'sending' ? (
-              <Text style={styles.statusSending}>Sending...</Text>
+              <Text style={[styles.statusSending, { color: themeColors.textMuted }]}>
+                Sending...
+              </Text>
             ) : null}
             {message.status === 'failed' ? (
               <Pressable onPress={() => onRetryPress?.(message.id)} accessibilityRole="button">
-                <Text style={styles.statusFailed}>Failed · Tap to retry</Text>
+                <Text style={[styles.statusFailed, { color: themeColors.danger }]}>
+                  Failed · Tap to retry
+                </Text>
               </Pressable>
             ) : null}
           </View>
         ) : null}
 
-        {message.text ? <Text style={styles.text}>{message.text}</Text> : null}
+        {message.text ? (
+          <Text style={[styles.text, { color: themeColors.textPrimary }]}>{message.text}</Text>
+        ) : null}
 
         {message.imageUrl ? (
           <Pressable

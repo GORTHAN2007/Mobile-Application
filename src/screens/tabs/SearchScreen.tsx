@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
-import { colors, spacing, typography } from '../../theme';
+import { colors, spacing, typography, useColors } from '../../theme';
 import { Header } from '../../components/Header';
 import { TextField } from '../../components/TextField';
 import { EmptyState } from '../../components/EmptyState';
@@ -20,6 +20,7 @@ export function SearchScreen() {
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
+  const themeColors = useColors();
 
   const handleSearch = async (text: string) => {
     setQuery(text);
@@ -35,9 +36,9 @@ export function SearchScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]} edges={['bottom']}>
       <Header title="Search" />
-      <View style={styles.searchBox}>
+      <View style={[styles.searchBox, { borderBottomColor: themeColors.border }]}>
         <TextField
           value={query}
           onChangeText={(t) => void handleSearch(t)}
@@ -54,7 +55,7 @@ export function SearchScreen() {
           if (entry.type === 'channel') {
             return (
               <Pressable
-                style={styles.row}
+                style={[styles.row, { borderBottomColor: themeColors.border }]}
                 onPress={() =>
                   rootNav.navigate('Chat', {
                     conversationId: entry.item.id,
@@ -63,14 +64,18 @@ export function SearchScreen() {
                   })
                 }
               >
-                <Text style={styles.title}>#{entry.item.name}</Text>
-                <Text style={styles.sub}>{entry.item.description}</Text>
+                <Text style={[styles.title, { color: themeColors.textPrimary }]}>
+                  #{entry.item.name}
+                </Text>
+                <Text style={[styles.sub, { color: themeColors.textSecondary }]}>
+                  {entry.item.description}
+                </Text>
               </Pressable>
             );
           }
           return (
             <Pressable
-              style={styles.row}
+              style={[styles.row, { borderBottomColor: themeColors.border }]}
               onPress={() =>
                 rootNav.navigate('Chat', {
                   conversationId: entry.item.conversationId,
@@ -80,10 +85,14 @@ export function SearchScreen() {
               }
             >
               <View style={styles.msgHeader}>
-                <Text style={styles.title}>{entry.item.senderName}</Text>
-                <Text style={styles.time}>{formatTime(entry.item.createdAt)}</Text>
+                <Text style={[styles.title, { color: themeColors.textPrimary }]}>
+                  {entry.item.senderName}
+                </Text>
+                <Text style={[styles.time, { color: themeColors.textMuted }]}>
+                  {formatTime(entry.item.createdAt)}
+                </Text>
               </View>
-              <Text style={styles.sub} numberOfLines={2}>
+              <Text style={[styles.sub, { color: themeColors.textSecondary }]} numberOfLines={2}>
                 {entry.item.text}
               </Text>
             </Pressable>

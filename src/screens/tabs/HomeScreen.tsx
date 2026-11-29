@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { DrawerNavigationProp } from '@react-navigation/drawer';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainDrawerParamList, RootStackParamList } from '../../types/navigation';
-import { colors, layout } from '../../theme';
+import { colors, layout, useColors } from '../../theme';
 import { Header } from '../../components/Header';
 import { ChannelListItem } from '../../components/ChannelListItem';
 import { EmptyState } from '../../components/EmptyState';
@@ -17,6 +17,7 @@ export function HomeScreen() {
   const drawerNav = useNavigation<DrawerNavigationProp<MainDrawerParamList>>();
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { channels, isLoadingChannels, fetchChannels } = useChatStore();
+  const themeColors = useColors();
 
   useEffect(() => {
     void fetchChannels();
@@ -31,7 +32,7 @@ export function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]} edges={['bottom']}>
       <Header
         title="Channels"
         subtitle="Acme Workspace"
@@ -52,7 +53,9 @@ export function HomeScreen() {
           renderItem={({ item }) => (
             <ChannelListItem channel={item} onPress={handleOpenChannel} />
           )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          ItemSeparatorComponent={() => (
+            <View style={[styles.separator, { backgroundColor: themeColors.border }]} />
+          )}
           refreshControl={
             <RefreshControl
               refreshing={isLoadingChannels}

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
-import { colors, layout, radius, spacing, typography } from '../../theme';
+import { colors, layout, radius, spacing, typography, useColors } from '../../theme';
 import { Header } from '../../components/Header';
 import { Avatar } from '../../components/Avatar';
 import { EmptyState } from '../../components/EmptyState';
@@ -14,6 +14,7 @@ import { DirectMessage } from '../../types/models';
 export function DMsScreen() {
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { dms, fetchDMs } = useChatStore();
+  const themeColors = useColors();
 
   useEffect(() => {
     void fetchDMs();
@@ -28,7 +29,7 @@ export function DMsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]} edges={['bottom']}>
       <Header title="Direct Messages" />
       <FlatList
         data={dms}
@@ -36,8 +37,11 @@ export function DMsScreen() {
         renderItem={({ item }) => (
           <Pressable
             onPress={() => openDM(item)}
-            android_ripple={{ color: 'rgba(255,255,255,0.06)' }}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            android_ripple={{ color: 'rgba(124,58,237,0.08)' }}
+            style={({ pressed }) => [
+              styles.row,
+              pressed && { backgroundColor: themeColors.elevated },
+            ]}
           >
             <Avatar
               name={item.otherUser.displayName}
@@ -47,21 +51,25 @@ export function DMsScreen() {
               showPresence
             />
             <View style={styles.content}>
-              <Text style={styles.name}>{item.otherUser.displayName}</Text>
+              <Text style={[styles.name, { color: themeColors.textPrimary }]}>
+                {item.otherUser.displayName}
+              </Text>
               {item.lastMessage ? (
-                <Text style={styles.preview} numberOfLines={1}>
+                <Text style={[styles.preview, { color: themeColors.textSecondary }]} numberOfLines={1}>
                   {item.lastMessage}
                 </Text>
               ) : null}
             </View>
             {item.unreadCount > 0 ? (
-              <View style={styles.badge}>
+              <View style={[styles.badge, { backgroundColor: themeColors.accent }]}>
                 <Text style={styles.badgeText}>{item.unreadCount}</Text>
               </View>
             ) : null}
           </Pressable>
         )}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ItemSeparatorComponent={() => (
+          <View style={[styles.separator, { backgroundColor: themeColors.border }]} />
+        )}
         ListEmptyComponent={
           <EmptyState
             icon="chatbubbles-outline"
