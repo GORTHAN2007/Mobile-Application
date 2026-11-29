@@ -9,13 +9,12 @@ import { Avatar } from '../../components/Avatar';
 import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
-import {
-  registerForPushNotificationsAsync,
-  sendTestLocalNotification,
-} from '../../services/notifications';
+import { useThemeStore } from '../../store/themeStore';
+import { registerForPushNotificationsAsync } from '../../services/notifications';
 
 export function YouScreen() {
   const { user, updateProfile, signOut } = useAuthStore();
+  const { mode, toggleTheme } = useThemeStore();
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [biometricLock, setBiometricLock] = useState(false);
@@ -118,22 +117,18 @@ export function YouScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
+          <View style={styles.toggleRow}>
+            <Text style={styles.toggleLabel}>
+              Appearance ({mode === 'dark' ? 'Dark' : 'Light'} Mode)
+            </Text>
+            <Switch
+              value={mode === 'dark'}
+              onValueChange={toggleTheme}
+              trackColor={{ false: colors.elevated, true: colors.accent }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
         </View>
-
-        <Button
-          title="Send Test Notification"
-          variant="secondary"
-          onPress={() => {
-            void sendTestLocalNotification('ch-general', '#general').then((ok) => {
-              if (!ok) {
-                Alert.alert(
-                  'Permission Needed',
-                  'Please allow notifications in your device settings to test.',
-                );
-              }
-            });
-          }}
-        />
 
         <Button
           title="Sign Out"

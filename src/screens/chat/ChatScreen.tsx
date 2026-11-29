@@ -46,6 +46,7 @@ export function ChatScreen({ route, navigation }: Props) {
     toggleReaction,
     setTyping,
     setActiveConversationId,
+    markConversationRead,
     retryMessage,
   } = useChatStore();
   const [hasMore, setHasMore] = useState(true);
@@ -58,6 +59,7 @@ export function ChatScreen({ route, navigation }: Props) {
 
   useEffect(() => {
     setActiveConversationId(conversationId);
+    markConversationRead(conversationId);
     void fetchMessages(conversationId);
     void getCachedJson<string>(`draft_${conversationId}`).then((savedDraft) => {
       if (savedDraft) setDraft(savedDraft);
@@ -71,7 +73,7 @@ export function ChatScreen({ route, navigation }: Props) {
       setActiveConversationId(null);
       unsub();
     };
-  }, [conversationId, fetchMessages, setActiveConversationId, setTyping]);
+  }, [conversationId, fetchMessages, markConversationRead, setActiveConversationId, setTyping]);
 
   const handleSend = useCallback(
     (text: string) => {

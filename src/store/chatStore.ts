@@ -54,6 +54,7 @@ interface ChatState {
   leaveChannel: (channelId: string, userId: string) => Promise<void>;
   setTyping: (conversationId: string, userName: string | null) => void;
   setActiveConversationId: (conversationId: string | null) => void;
+  markConversationRead: (conversationId: string) => void;
   retryMessage: (conversationId: string, messageId: string) => Promise<void>;
 }
 
@@ -289,6 +290,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   setActiveConversationId: (conversationId) => {
     set({ activeConversationId: conversationId });
+  },
+
+  markConversationRead: (conversationId) => {
+    set((s) => ({
+      channels: s.channels.map((ch) =>
+        ch.id === conversationId ? { ...ch, unreadCount: 0 } : ch,
+      ),
+      dms: s.dms.map((dm) =>
+        dm.id === conversationId ? { ...dm, unreadCount: 0 } : dm,
+      ),
+    }));
   },
 
   retryMessage: async (conversationId, messageId) => {
