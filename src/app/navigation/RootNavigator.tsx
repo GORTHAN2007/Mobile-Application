@@ -3,11 +3,13 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import {
   createNavigationContainerRef,
   DarkTheme,
+  DefaultTheme,
   NavigationContainer,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
-import { colors } from '../../theme';
+import { colors, useColors } from '../../theme';
+import { useThemeStore } from '../../store/themeStore';
 import { linking } from './linking';
 import { AuthNavigator } from './AuthNavigator';
 import { MainDrawerNavigator } from './MainDrawerNavigator';
@@ -38,6 +40,20 @@ const navTheme = {
 export function RootNavigator() {
   const { user, isHydrated, hydrate } = useAuthStore();
   const flushOfflineQueue = useChatStore((s) => s.flushOfflineQueue);
+  const mode = useThemeStore((s) => s.mode);
+  const themeColors = useColors();
+
+  const activeNavTheme = {
+    ...(mode === 'dark' ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(mode === 'dark' ? DarkTheme.colors : DefaultTheme.colors),
+      background: themeColors.background,
+      card: themeColors.surface,
+      text: themeColors.textPrimary,
+      border: themeColors.border,
+      primary: themeColors.accent,
+    },
+  };
 
   useEffect(() => {
     void hydrate();
@@ -77,11 +93,11 @@ export function RootNavigator() {
   const isAuthenticated = Boolean(user);
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
+    <NavigationContainer ref={navigationRef} theme={activeNavTheme} linking={linking}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: themeColors.background },
         }}
       >
         {!isAuthenticated ? (

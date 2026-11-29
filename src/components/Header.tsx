@@ -3,7 +3,8 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, layout, spacing, typography } from '../theme';
+import { colors, layout, spacing, typography, useColors } from '../theme';
+import { useThemeStore } from '../store/themeStore';
 
 interface HeaderProps {
   title: string;
@@ -27,6 +28,8 @@ export function Header({
   rightAccessibilityLabel = 'More options',
 }: HeaderProps) {
   const insets = useSafeAreaInsets();
+  const themeColors = useColors();
+  const mode = useThemeStore((s) => s.mode);
 
   const content = (
     <View style={[styles.inner, { paddingTop: insets.top }]}>
@@ -39,18 +42,18 @@ export function Header({
             accessibilityLabel={leftAccessibilityLabel}
             android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: true }}
           >
-            <Ionicons name={leftIcon} size={22} color={colors.textPrimary} />
+            <Ionicons name={leftIcon} size={22} color={themeColors.textPrimary} />
           </Pressable>
         ) : (
           <View style={styles.iconSpacer} />
         )}
 
         <View style={styles.titleWrap}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={[styles.title, { color: themeColors.textPrimary }]} numberOfLines={1}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={styles.subtitle} numberOfLines={1}>
+            <Text style={[styles.subtitle, { color: themeColors.textSecondary }]} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
@@ -64,7 +67,7 @@ export function Header({
             accessibilityLabel={rightAccessibilityLabel}
             android_ripple={{ color: 'rgba(255,255,255,0.12)', borderless: true }}
           >
-            <Ionicons name={rightIcon} size={22} color={colors.textPrimary} />
+            <Ionicons name={rightIcon} size={22} color={themeColors.textPrimary} />
           </Pressable>
         ) : (
           <View style={styles.iconSpacer} />
@@ -75,13 +78,26 @@ export function Header({
 
   if (Platform.OS === 'ios') {
     return (
-      <BlurView intensity={40} tint="dark" style={styles.container}>
+      <BlurView
+        intensity={40}
+        tint={mode === 'dark' ? 'dark' : 'light'}
+        style={[styles.container, { borderBottomColor: themeColors.border }]}
+      >
         {content}
       </BlurView>
     );
   }
 
-  return <View style={[styles.container, styles.androidBg]}>{content}</View>;
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: themeColors.surface, borderBottomColor: themeColors.border },
+      ]}
+    >
+      {content}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
