@@ -3,7 +3,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, spacing, typography, useColors } from '../../theme';
 import { Header } from '../../components/Header';
 import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
@@ -19,6 +19,7 @@ export function CreateChannelScreen({ navigation }: Props) {
   const [error, setError] = useState<string | null>(null);
   const createChannel = useChatStore((s) => s.createChannel);
   const user = useAuthStore((s) => s.user);
+  const themeColors = useColors();
 
   const handleCreate = async () => {
     if (name.trim().length < 2) {
@@ -34,16 +35,13 @@ export function CreateChannelScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]} edges={['bottom']}>
       <Header title="Create Channel" onLeftPress={() => navigation.goBack()} />
       <View style={styles.body}>
         <TextField
           label="Channel Name"
           value={name}
-          onChangeText={(t) => {
-            setError(null);
-            setName(t);
-          }}
+          onChangeText={(t) => { setError(null); setName(t); }}
           placeholder="e.g. mobile-releases"
           autoCapitalize="none"
         />
@@ -54,19 +52,28 @@ export function CreateChannelScreen({ navigation }: Props) {
           placeholder="What is this channel about?"
           multiline
         />
-        <View style={styles.toggleRow}>
+        <View
+          style={[
+            styles.toggleRow,
+            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+          ]}
+        >
           <View>
-            <Text style={styles.toggleTitle}>Private Channel</Text>
-            <Text style={styles.toggleSub}>Only invited members can view</Text>
+            <Text style={[styles.toggleTitle, { color: themeColors.textPrimary }]}>
+              Private Channel
+            </Text>
+            <Text style={[styles.toggleSub, { color: themeColors.textSecondary }]}>
+              Only invited members can view
+            </Text>
           </View>
           <Switch
             value={isPrivate}
             onValueChange={setIsPrivate}
-            trackColor={{ false: colors.elevated, true: colors.accent }}
+            trackColor={{ false: themeColors.elevated, true: themeColors.accent }}
             thumbColor="#FFFFFF"
           />
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: themeColors.danger }]}>{error}</Text> : null}
         <Button title="Create Channel" onPress={() => void handleCreate()} />
       </View>
     </SafeAreaView>

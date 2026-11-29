@@ -15,8 +15,7 @@ import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { RootStackParamList } from '../../types/navigation';
-import { colors, spacing, typography, useColors } from '../../theme';
-import { Header } from '../../components/Header';
+import { colors, spacing, typography, useColors } from '../../theme';import { Header } from '../../components/Header';
 import { MessageRow } from '../../components/MessageRow';
 import { InputBar } from '../../components/InputBar';
 import { EmptyState } from '../../components/EmptyState';
@@ -212,11 +211,11 @@ export function ChatScreen({ route, navigation }: Props) {
                 <View>
                   {showDate ? (
                     <View style={styles.dateSeparator}>
-                      <View style={styles.dateLine} />
-                      <Text style={styles.dateText}>
+                      <View style={[styles.dateLine, { backgroundColor: themeColors.border }]} />
+                      <Text style={[styles.dateText, { color: themeColors.textMuted }]}>
                         {formatDateSeparator(item.createdAt)}
                       </Text>
-                      <View style={styles.dateLine} />
+                      <View style={[styles.dateLine, { backgroundColor: themeColors.border }]} />
                     </View>
                   ) : null}
                   <MessageRow
@@ -248,8 +247,10 @@ export function ChatScreen({ route, navigation }: Props) {
         )}
 
         {typingUser ? (
-          <View style={styles.typingBar}>
-            <Text style={styles.typingText}>{typingUser} is typing...</Text>
+          <View style={[styles.typingBar, { backgroundColor: themeColors.surface, borderTopColor: themeColors.border }]}>
+            <Text style={[styles.typingText, { color: themeColors.textSecondary }]}>
+              {typingUser} is typing...
+            </Text>
           </View>
         ) : null}
 
