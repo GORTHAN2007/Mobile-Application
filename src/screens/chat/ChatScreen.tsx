@@ -26,6 +26,7 @@ import { useChatStore } from '../../store/chatStore';
 import { useAuthStore } from '../../store/authStore';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { chatService } from '../../services/chatService';
+import { getCachedJson, setCachedJson } from '../../services/storage';
 import { formatDateSeparator, isSameDay } from '../../utils/date';
 import { Message } from '../../types/models';
 
@@ -44,22 +45,33 @@ export function ChatScreen({ route, navigation }: Props) {
     deleteMessage,
     toggleReaction,
     setTyping,
+    setActiveConversationId,
+    retryMessage,
   } = useChatStore();
   const [hasMore, setHasMore] = useState(true);
+  const [pendingImageUri, setPendingImageUri] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
   const isOnline = useNetworkStatus();
 
   const messages = messagesByConversation[conversationId] ?? [];
   const typingUser = typingByConversation[conversationId];
 
   useEffect(() => {
+    setActiveConversationId(conversationId);
     void fetchMessages(conversationId);
+    void getCachedJson<string>(`draft_${conversationId}`).then((savedDraft) => {
+      if (savedDraft) setDraft(savedDraft);
+    });
     const unsub = chatService.subscribeToConversation(
       conversationId,
       () => {},
       (name) => setTyping(conversationId, name),
     );
-    return unsub;
-  }, [conversationId, fetchMessages, setTyping]);
+    return () => {
+      setActiveConversationId(null);
+      unsub();
+    };
+  }, [conversationId, fetchMessages, setActiveConversationId, setTyping]);
 
   const handleSend = useCallback(
     (text: string) => {
@@ -73,11 +85,13 @@ export function ChatScreen({ route, navigation }: Props) {
           senderName: user.displayName,
           senderAvatar: user.avatarUrl,
           text,
+          imageUrl: pendingImageUri ?? undefined,
         },
         isOnline,
       );
+      setPendingImageUri(null);
     },
-    [conversationId, conversationType, isOnline, sendMessage, user],
+    [conversationId, conversationType, isOnline, pendingImageUri, sendMessage, user],
   );
 
   const handleAttachImage = useCallback(async () => {
@@ -92,21 +106,9 @@ export function ChatScreen({ route, navigation }: Props) {
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      void sendMessage(
-        {
-          conversationId,
-          conversationType,
-          senderId: user.id,
-          senderName: user.displayName,
-          senderAvatar: user.avatarUrl,
-          text: '',
-          imageUrl: result.assets[0].uri,
-        },
-        isOnline,
-      );
+      setPendingImageUri(result.assets[0].uri);
     }
-  }, [conversationId, conversationType, isOnline, sendMessage, user]);
+  }, [user]);
 
   const handleLongPress = useCallback(
     (msg: Message) => {
@@ -227,6 +229,7 @@ export function ChatScreen({ route, navigation }: Props) {
                     onImagePress={(imageUrl, senderName) =>
                       navigation.navigate('ImageViewer', { imageUrl, senderName })
                     }
+                    onRetryPress={(msgId) => void retryMessage(conversationId, msgId)}
                   />
                 </View>
               );
@@ -252,6 +255,13 @@ export function ChatScreen({ route, navigation }: Props) {
           placeholder={`Message ${title}`}
           onSend={handleSend}
           onAttachPress={() => void handleAttachImage()}
+          pendingImageUri={pendingImageUri}
+          onClearImage={() => setPendingImageUri(null)}
+          initialDraft={draft}
+          onDraftChange={(text) => {
+            setDraft(text);
+            void setCachedJson(`draft_${conversationId}`, text);
+          }}
         />
       </KeyboardAvoidingView>
     </SafeAreaView>

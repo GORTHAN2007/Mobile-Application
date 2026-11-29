@@ -9,7 +9,10 @@ import { Avatar } from '../../components/Avatar';
 import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
 import { useAuthStore } from '../../store/authStore';
-import { registerForPushNotificationsAsync } from '../../services/notifications';
+import {
+  registerForPushNotificationsAsync,
+  sendTestLocalNotification,
+} from '../../services/notifications';
 
 export function YouScreen() {
   const { user, updateProfile, signOut } = useAuthStore();
@@ -116,6 +119,12 @@ export function YouScreen() {
             />
           </View>
         </View>
+
+        <Button
+          title="Send Test Notification"
+          variant="secondary"
+          onPress={() => void sendTestLocalNotification('ch-general', '#general')}
+        />
 
         <Button
           title="Sign Out"

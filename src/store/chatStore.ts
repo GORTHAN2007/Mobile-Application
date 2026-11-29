@@ -21,6 +21,7 @@ interface ChatState {
   messagesByConversation: Record<string, Message[]>;
   threadsByParent: Record<string, Message[]>;
   typingByConversation: Record<string, string | null>;
+  activeConversationId: string | null;
   offlineQueue: QueuedMessage[];
   isLoadingChannels: boolean;
   isLoadingMessages: boolean;
@@ -52,6 +53,8 @@ interface ChatState {
   joinChannel: (channelId: string, userId: string) => Promise<void>;
   leaveChannel: (channelId: string, userId: string) => Promise<void>;
   setTyping: (conversationId: string, userName: string | null) => void;
+  setActiveConversationId: (conversationId: string | null) => void;
+  retryMessage: (conversationId: string, messageId: string) => Promise<void>;
 }
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -60,6 +63,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   messagesByConversation: {},
   threadsByParent: {},
   typingByConversation: {},
+  activeConversationId: null,
   offlineQueue: [],
   isLoadingChannels: false,
   isLoadingMessages: false,
@@ -281,5 +285,54 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set((s) => ({
       typingByConversation: { ...s.typingByConversation, [conversationId]: userName },
     }));
+  },
+
+  setActiveConversationId: (conversationId) => {
+    set({ activeConversationId: conversationId });
+  },
+
+  retryMessage: async (conversationId, messageId) => {
+    const list = get().messagesByConversation[conversationId] ?? [];
+    const target = list.find((m) => m.id === messageId);
+    if (!target) return;
+
+    set((s) => ({
+      messagesByConversation: {
+        ...s.messagesByConversation,
+        [conversationId]: (s.messagesByConversation[conversationId] ?? []).map((m) =>
+          m.id === messageId ? { ...m, status: 'sending' } : m,
+        ),
+      },
+    }));
+
+    try {
+      const saved = await chatService.sendMessage({
+        conversationId: target.conversationId,
+        conversationType: target.conversationType,
+        senderId: target.senderId,
+        senderName: target.senderName,
+        senderAvatar: target.senderAvatar,
+        text: target.text,
+        imageUrl: target.imageUrl,
+        parentId: target.parentId,
+      });
+      set((s) => ({
+        messagesByConversation: {
+          ...s.messagesByConversation,
+          [conversationId]: (s.messagesByConversation[conversationId] ?? []).map((m) =>
+            m.id === messageId ? saved : m,
+          ),
+        },
+      }));
+    } catch {
+      set((s) => ({
+        messagesByConversation: {
+          ...s.messagesByConversation,
+          [conversationId]: (s.messagesByConversation[conversationId] ?? []).map((m) =>
+            m.id === messageId ? { ...m, status: 'failed' } : m,
+          ),
+        },
+      }));
+    }
   },
 }));

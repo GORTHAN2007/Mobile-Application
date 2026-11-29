@@ -1,6 +1,10 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { ActivityIndicator, AppState, View } from 'react-native';
+import {
+  createNavigationContainerRef,
+  DarkTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
 import { colors } from '../../theme';
@@ -13,8 +17,11 @@ import { ChannelDetailsScreen } from '../../screens/chat/ChannelDetailsScreen';
 import { CreateChannelScreen } from '../../screens/chat/CreateChannelScreen';
 import { ImageViewerScreen } from '../../screens/chat/ImageViewerScreen';
 import { useAuthStore } from '../../store/authStore';
+import { useChatStore } from '../../store/chatStore';
+import { subscribeToNotificationTaps } from '../../services/notifications';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 const navTheme = {
   ...DarkTheme,
@@ -30,10 +37,34 @@ const navTheme = {
 
 export function RootNavigator() {
   const { user, isHydrated, hydrate } = useAuthStore();
+  const flushOfflineQueue = useChatStore((s) => s.flushOfflineQueue);
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    const unsubNotif = subscribeToNotificationTaps((data) => {
+      if (navigationRef.isReady() && data.conversationId) {
+        navigationRef.navigate('Chat', {
+          conversationId: data.conversationId,
+          conversationType: data.conversationType ?? 'channel',
+          title: data.title ?? 'Chat',
+        });
+      }
+    });
+
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void flushOfflineQueue();
+      }
+    });
+
+    return () => {
+      unsubNotif();
+      appStateSub.remove();
+    };
+  }, [flushOfflineQueue]);
 
   if (!isHydrated) {
     return (
@@ -46,7 +77,7 @@ export function RootNavigator() {
   const isAuthenticated = Boolean(user);
 
   return (
-    <NavigationContainer theme={navTheme} linking={linking}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} linking={linking}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,

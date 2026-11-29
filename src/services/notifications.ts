@@ -1,14 +1,21 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { useChatStore } from '../store/chatStore';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
+  handleNotification: async (notification) => {
+    const data = notification.request.content.data as { conversationId?: string } | undefined;
+    const activeId = useChatStore.getState().activeConversationId;
+    const isViewingSameChat = Boolean(data?.conversationId && data.conversationId === activeId);
+
+    return {
+      shouldShowAlert: !isViewingSameChat,
+      shouldPlaySound: !isViewingSameChat,
+      shouldSetBadge: !isViewingSameChat,
+      shouldShowBanner: !isViewingSameChat,
+      shouldShowList: !isViewingSameChat,
+    };
+  },
 });
 
 export async function registerForPushNotificationsAsync(): Promise<string | null> {
@@ -56,4 +63,25 @@ export function subscribeToNotificationTaps(
     }
   });
   return () => sub.remove();
+}
+
+export async function sendTestLocalNotification(
+  conversationId = 'ch-general',
+  title = '#general',
+): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: `New message in ${title}`,
+      body: 'Maya Lin: Tap to jump straight into this conversation.',
+      data: {
+        conversationId,
+        conversationType: 'channel',
+        title,
+      },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 2,
+    },
+  });
 }

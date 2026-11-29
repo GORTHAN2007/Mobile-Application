@@ -14,6 +14,7 @@ interface MessageRowProps {
   onReactionPress: (messageId: string, emoji: string) => void;
   onThreadPress: (message: Message) => void;
   onImagePress: (imageUrl: string, senderName: string) => void;
+  onRetryPress?: (messageId: string) => void;
 }
 
 export const MessageRow = memo(function MessageRow({
@@ -24,6 +25,7 @@ export const MessageRow = memo(function MessageRow({
   onReactionPress,
   onThreadPress,
   onImagePress,
+  onRetryPress,
 }: MessageRowProps) {
   return (
     <Pressable
@@ -48,10 +50,12 @@ export const MessageRow = memo(function MessageRow({
             <Text style={styles.senderName}>{message.senderName}</Text>
             <Text style={styles.timestamp}>{formatTime(message.createdAt)}</Text>
             {message.status === 'sending' ? (
-              <Ionicons name="time-outline" size={12} color={colors.textMuted} />
+              <Text style={styles.statusSending}>Sending...</Text>
             ) : null}
             {message.status === 'failed' ? (
-              <Ionicons name="alert-circle" size={14} color={colors.danger} />
+              <Pressable onPress={() => onRetryPress?.(message.id)} accessibilityRole="button">
+                <Text style={styles.statusFailed}>Failed · Tap to retry</Text>
+              </Pressable>
             ) : null}
           </View>
         ) : null}
@@ -141,6 +145,15 @@ const styles = StyleSheet.create({
   timestamp: {
     ...typography.small,
     color: colors.textMuted,
+  },
+  statusSending: {
+    ...typography.small,
+    color: colors.textMuted,
+    fontStyle: 'italic',
+  },
+  statusFailed: {
+    ...typography.small,
+    color: colors.danger,
   },
   text: {
     ...typography.body,
