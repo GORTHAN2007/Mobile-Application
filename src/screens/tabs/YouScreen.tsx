@@ -101,7 +101,7 @@ export function YouScreen() {
           <Button
             title={saved ? 'Saved!' : 'Save Profile'}
             onPress={() => void handleSave()}
-            variant="secondary"
+            variant="primary"
           />
         </View>
 

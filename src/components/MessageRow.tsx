@@ -92,9 +92,13 @@ export const MessageRow = memo(function MessageRow({
                 <Pressable
                   key={r.emoji}
                   onPress={() => onReactionPress(message.id, r.emoji)}
-                  style={[styles.reactionPill, active && styles.reactionPillActive]}
+                  style={[
+                    styles.reactionPill,
+                    { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+                    active && { backgroundColor: themeColors.accentMuted, borderColor: themeColors.accent },
+                  ]}
                 >
-                  <Text style={styles.reactionText}>
+                  <Text style={[styles.reactionText, { color: themeColors.textPrimary }]}>
                     {r.emoji} {r.userIds.length}
                   </Text>
                 </Pressable>
@@ -110,8 +114,8 @@ export const MessageRow = memo(function MessageRow({
             accessibilityRole="button"
             accessibilityLabel={`View ${message.threadCount} replies`}
           >
-            <Ionicons name="chatbubble-outline" size={13} color={colors.accent} />
-            <Text style={styles.threadText}>
+            <Ionicons name="chatbubble-outline" size={13} color={themeColors.accent} />
+            <Text style={[styles.threadText, { color: themeColors.accent }]}>
               {message.threadCount} {message.threadCount === 1 ? 'reply' : 'replies'}
             </Text>
           </Pressable>
