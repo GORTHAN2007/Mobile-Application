@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/navigation';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, spacing, typography, useColors } from '../../theme';
 import { Header } from '../../components/Header';
 import { Button } from '../../components/Button';
 import { useChatStore } from '../../store/chatStore';
@@ -16,10 +16,11 @@ export function ChannelDetailsScreen({ route, navigation }: Props) {
   const user = useAuthStore((s) => s.user);
   const { channels, joinChannel, leaveChannel } = useChatStore();
   const channel = channels.find((c) => c.id === channelId);
+  const themeColors = useColors();
 
   if (!channel) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]}>
         <Header title="Channel Details" onLeftPress={() => navigation.goBack()} />
       </SafeAreaView>
     );
@@ -28,18 +29,30 @@ export function ChannelDetailsScreen({ route, navigation }: Props) {
   const isMember = user ? channel.memberIds.includes(user.id) : false;
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]} edges={['bottom']}>
       <Header title={`#${channel.name}`} onLeftPress={() => navigation.goBack()} />
       <View style={styles.body}>
-        <View style={styles.card}>
-          <Text style={styles.label}>Description</Text>
-          <Text style={styles.value}>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+          ]}
+        >
+          <Text style={[styles.label, { color: themeColors.textSecondary }]}>Description</Text>
+          <Text style={[styles.value, { color: themeColors.textPrimary }]}>
             {channel.description || 'No description provided.'}
           </Text>
         </View>
-        <View style={styles.card}>
-          <Text style={styles.label}>Members</Text>
-          <Text style={styles.value}>{channel.memberIds.length} members</Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
+          ]}
+        >
+          <Text style={[styles.label, { color: themeColors.textSecondary }]}>Members</Text>
+          <Text style={[styles.value, { color: themeColors.textPrimary }]}>
+            {channel.memberIds.length} members
+          </Text>
         </View>
 
         {user ? (

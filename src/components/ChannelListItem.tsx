@@ -35,8 +35,8 @@ export const ChannelListItem = memo(function ChannelListItem({
         <Text
           style={[
             styles.name,
-            { color: hasUnread ? themeColors.textPrimary : themeColors.textSecondary },
             hasUnread && styles.nameUnread,
+            { color: hasUnread ? themeColors.textPrimary : themeColors.textSecondary },
           ]}
           numberOfLines={1}
         >

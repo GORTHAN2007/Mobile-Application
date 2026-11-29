@@ -7,7 +7,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { colors, layout, radius, spacing, typography } from '../theme';
+import { colors, layout, radius, spacing, typography, useColors } from '../theme';
 
 interface TextFieldProps extends TextInputProps {
   label?: string;
@@ -23,13 +23,16 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const themeColors = useColors();
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? (
+        <Text style={[styles.label, { color: themeColors.textSecondary }]}>{label}</Text>
+      ) : null}
       <TextInput
-        placeholderTextColor={colors.textMuted}
-        selectionColor={colors.accent}
+        placeholderTextColor={themeColors.textMuted}
+        selectionColor={themeColors.accent}
         onFocus={(e) => {
           setFocused(true);
           rest.onFocus?.(e);
@@ -40,13 +43,20 @@ export function TextField({
         }}
         style={[
           styles.input,
-          focused && styles.inputFocused,
-          error ? styles.inputError : null,
+          {
+            backgroundColor: themeColors.surface,
+            borderColor: error
+              ? themeColors.danger
+              : focused
+                ? themeColors.accent
+                : themeColors.border,
+            color: themeColors.textPrimary,
+          },
           style,
         ]}
         {...rest}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: themeColors.danger }]}>{error}</Text> : null}
     </View>
   );
 }

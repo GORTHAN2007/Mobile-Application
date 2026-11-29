@@ -11,7 +11,7 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { colors, layout, radius, spacing, typography } from '../theme';
+import { colors, layout, radius, spacing, typography, useColors } from '../theme';
 
 interface ButtonProps {
   title: string;
@@ -35,12 +35,31 @@ export function Button({
   accessibilityLabel,
 }: ButtonProps) {
   const scale = useSharedValue(1);
+  const themeColors = useColors();
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   const isDisabled = disabled || loading;
+
+  const variantBg =
+    variant === 'primary'
+      ? { backgroundColor: themeColors.accent }
+      : variant === 'secondary'
+        ? { backgroundColor: themeColors.elevated, borderColor: themeColors.border }
+        : variant === 'danger'
+          ? { backgroundColor: themeColors.dangerMuted, borderColor: themeColors.danger }
+          : { backgroundColor: 'transparent' };
+
+  const textColor =
+    variant === 'secondary'
+      ? themeColors.textPrimary
+      : variant === 'ghost'
+        ? themeColors.accent
+        : variant === 'danger'
+          ? themeColors.danger
+          : '#FFFFFF';
 
   return (
     <AnimatedPressable
@@ -55,10 +74,10 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
-      android_ripple={{ color: 'rgba(255,255,255,0.12)' }}
+      android_ripple={{ color: 'rgba(124,58,237,0.12)' }}
       style={[
         styles.base,
-        styles[variant],
+        variantBg,
         isDisabled && styles.disabled,
         animatedStyle,
         style,
@@ -67,18 +86,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'secondary' ? colors.textPrimary : '#FFFFFF'}
+          color={variant === 'secondary' ? themeColors.textPrimary : '#FFFFFF'}
         />
       ) : (
-        <Text
-          style={[
-            styles.text,
-            variant === 'ghost' && styles.ghostText,
-            variant === 'danger' && styles.dangerText,
-          ]}
-        >
-          {title}
-        </Text>
+        <Text style={[styles.text, { color: textColor }]}>{title}</Text>
       )}
     </AnimatedPressable>
   );

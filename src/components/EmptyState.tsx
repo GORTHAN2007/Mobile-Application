@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography, useColors } from '../theme';
 import { Button } from './Button';
 
 interface EmptyStateProps {
@@ -19,11 +19,15 @@ export function EmptyState({
   actionLabel,
   onAction,
 }: EmptyStateProps) {
+  const themeColors = useColors();
+
   return (
     <View style={styles.container}>
-      <Ionicons name={icon} size={40} color={colors.textMuted} />
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <Ionicons name={icon} size={40} color={themeColors.textMuted} />
+      <Text style={[styles.title, { color: themeColors.textPrimary }]}>{title}</Text>
+      {subtitle ? (
+        <Text style={[styles.subtitle, { color: themeColors.textSecondary }]}>{subtitle}</Text>
+      ) : null}
       {actionLabel && onAction ? (
         <Button
           title={actionLabel}
@@ -46,13 +50,11 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.h3,
-    color: colors.textPrimary,
     textAlign: 'center',
     marginTop: spacing.xs,
   },
   subtitle: {
     ...typography.caption,
-    color: colors.textSecondary,
     textAlign: 'center',
     maxWidth: 280,
   },
